@@ -1,7 +1,6 @@
 # CI Matrix Policy
 #
-# tools-version 6.3 (requires Swift 6.3): macos-15, macos-26, and ubuntu-latest,
-# each against Swift 6.3 and 6.4
+# tools-version 6.4 (requires Swift 6.4): macos-15 and macos-26 and Ubuntu 26.04 against Swift 6.4
 #
 # When bumping tools-version: drop Swift versions older than the new minimum
 
@@ -25,25 +24,19 @@ jobs:
       matrix:
         include:
           - os: macos-15
-            swift: "6.3"
-          - os: macos-15
             swift: "6.4"
           - os: macos-26
-            swift: "6.3"
-          - os: macos-26
             swift: "6.4"
-          - os: ubuntu-latest
-            swift: "6.3"
-          - os: ubuntu-latest
+          - os: ubuntu-26.04
             swift: "6.4"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: SwiftyLab/setup-swift@latest
+      - uses: actions/checkout@v7.0.1
+      - uses: SwiftyLab/setup-swift@v1.14.2
         with:
           swift-version: ${{ matrix.swift }}
       - name: Cache SwiftPM build products
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: |
             .build
@@ -57,18 +50,18 @@ jobs:
   lint:
     name: Run SwiftLint
     runs-on: ubuntu-latest
-    container: ghcr.io/realm/swiftlint:latest
+    container: ghcr.io/realm/swiftlint:0.65.1
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7.0.1
       - name: Run SwiftLint
         run: swiftlint --strict
   swift-format:
     name: Run swift-format
     runs-on: ubuntu-latest
     container:
-      image: swift:latest
+      image: swift:6.4
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7.0.1
       - name: Download .swift-format config
         run: |
           apt-get update && apt-get install -y wget
@@ -77,20 +70,20 @@ jobs:
         run: swift format lint --strict -r .
   docs:
     name: Build Documentation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v6
-      - uses: SwiftyLab/setup-swift@latest
+      - uses: actions/checkout@v7.0.1
+      - uses: SwiftyLab/setup-swift@v1.14.2
         with:
-          swift-version: "6.3"
+          swift-version: "6.4"
       - name: Cache SwiftPM build products
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: |
             .build
             ~/.cache/org.swift.swiftpm
             ~/Library/Caches/org.swift.swiftpm
-          key: swiftpm-docs-ubuntu-latest-swift6.3-${{ hashFiles('Package.resolved') }}
+          key: swiftpm-docs-ubuntu-26.04-swift6.4-${{ hashFiles('Package.resolved') }}
       - name: Build documentation
         run: |
           swift package \

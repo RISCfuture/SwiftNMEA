@@ -1,8 +1,8 @@
 # CI Matrix Policy
 #
-# tools-version 6.4 (requires Swift 6.4): macos-15 and macos-26 and Ubuntu 26.04 against Swift 6.4
+# tools-version 6.4 (requires Swift 6.4): macOS on Xcode 27 (Swift 6.4) and Linux in the swift:6.4-resolute container
 #
-# When bumping tools-version: drop Swift versions older than the new minimum
+# When bumping tools-version: drop Xcode versions and containers older than the new minimum
 
 name: CI
 
@@ -18,29 +18,22 @@ concurrency:
 
 jobs:
   route:
-    uses: RISCfuture/ci-workflows/.github/workflows/minerva-route.yml@1.1.0
+    uses: RISCfuture/ci-workflows/.github/workflows/minerva-route.yml@404aac45b615cb9e43e5b3cd14c38be4d23efafa
     permissions:
       contents: read
   tests:
-    name: Build and Test
+    name: Build and Test (macOS, Xcode ${{ matrix.xcode }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-15
-            swift: "6.4"
-          - os: macos-26
-            swift: "6.4.2"
-          - os: ubuntu-26.04
-            swift: "6.4"
+        xcode: ["27"]
     needs: route
-    # setup-swift needs sudo for Swift 6.3, so those legs stay on the hosted label
-    runs-on: ${{ (matrix.os == 'macos-26' || matrix.os == 'macos-latest') && matrix.swift == '6.4.2' && fromJSON(needs.route.outputs[matrix.os]) || matrix.os }}
+    runs-on: ${{ fromJSON(needs.route.outputs.xcode-27) }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: SwiftyLab/setup-swift@v1.14.2
+      - uses: maxim-lobanov/setup-xcode@v1.7.0
         with:
-          swift-version: ${{ matrix.swift }}
+          xcode-version: ${{ matrix.xcode }}
       - name: Cache SwiftPM build products
         uses: actions/cache@v6.1.0
         with:
@@ -48,7 +41,24 @@ jobs:
             .build
             ~/.cache/org.swift.swiftpm
             ~/Library/Caches/org.swift.swiftpm
-          key: swiftpm-test-${{ matrix.os }}-swift${{ matrix.swift }}-${{ hashFiles('Package.resolved') }}
+          key: swiftpm-test-macos-xcode${{ matrix.xcode }}-${{ hashFiles('Package.resolved') }}
+      - name: Build
+        run: swift build -v
+      - name: Test
+        run: swift test -v
+  tests-linux:
+    name: Build and Test (Linux, Swift 6.4)
+    runs-on: ubuntu-latest
+    container: swift:6.4-resolute
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Cache SwiftPM build products
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            .build
+            ~/.cache/org.swift.swiftpm
+          key: swiftpm-test-swift6.4-resolute-${{ hashFiles('Package.resolved') }}
       - name: Build
         run: swift build -v
       - name: Test
@@ -76,12 +86,10 @@ jobs:
         run: swift format lint --strict -r .
   docs:
     name: Build Documentation
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
+    container: swift:6.4-resolute
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: SwiftyLab/setup-swift@v1.14.2
-        with:
-          swift-version: "6.4"
       - name: Cache SwiftPM build products
         uses: actions/cache@v6.1.0
         with:
@@ -89,7 +97,7 @@ jobs:
             .build
             ~/.cache/org.swift.swiftpm
             ~/Library/Caches/org.swift.swiftpm
-          key: swiftpm-docs-ubuntu-26.04-swift6.4-${{ hashFiles('Package.resolved') }}
+          key: swiftpm-docs-swift6.4-resolute-${{ hashFiles('Package.resolved') }}
       - name: Build documentation
         run: |
           swift package \

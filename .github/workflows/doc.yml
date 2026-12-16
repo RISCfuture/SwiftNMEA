@@ -17,12 +17,10 @@ concurrency:
 jobs:
   build:
     name: Generate Documentation
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
+    container: swift:6.4-resolute
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: SwiftyLab/setup-swift@v1.14.2
-        with:
-          swift-version: "6.4"
       - name: Cache SwiftPM build products
         uses: actions/cache@v6.1.0
         with:
@@ -30,7 +28,7 @@ jobs:
             .build
             ~/.cache/org.swift.swiftpm
             ~/Library/Caches/org.swift.swiftpm
-          key: swiftpm-docs-ubuntu-26.04-swift6.4-${{ hashFiles('Package.resolved') }}
+          key: swiftpm-docs-swift6.4-resolute-${{ hashFiles('Package.resolved') }}
       - name: Build
         run: |
           swift package \
